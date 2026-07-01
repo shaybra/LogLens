@@ -1,0 +1,144 @@
+{
+  "name": "loglens",
+  "displayName": "LogLens",
+  "description": "Match runtime log lines back to the exact source statement that produced them. Offline, AST-based, built for large C++ codebases.",
+  "version": "0.1.0",
+  "publisher": "shaybra",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shaybra/LogLens"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers"
+  ],
+  "keywords": [
+    "log",
+    "logging",
+    "c++",
+    "trace",
+    "source"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "loglens.findLogSource",
+        "title": "LogLens: Find Source for Log Line"
+      },
+      {
+        "command": "loglens.rebuildIndex",
+        "title": "LogLens: Rebuild Log Index"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "loglens.findLogSource",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l"
+      }
+    ],
+    "configuration": {
+      "title": "LogLens",
+      "properties": {
+        "loglens.logMacros": {
+          "type": "array",
+          "markdownDescription": "Log macros/functions to index. Each entry: `name` (identifier as it appears at the call site), `style` (`printf`, `fmt`, or `raw`), and `formatArg` (0-based index of the format-string argument, or `\"auto\"` to use the first string-literal argument — handles custom wrappers with leading module/severity args).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Macro or function identifier, e.g. DU_LOG or LOG_INFO."
+              },
+              "style": {
+                "type": "string",
+                "enum": [
+                  "printf",
+                  "fmt",
+                  "raw"
+                ],
+                "default": "printf",
+                "description": "printf = %-specifiers, fmt = {} placeholders, raw = whole literal is static text."
+              },
+              "formatArg": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "default": "auto",
+                "description": "0-based index of the format-string argument, or \"auto\" for the first string literal."
+              }
+            }
+          },
+          "default": [
+            { "name": "LOG_TRACE" },
+            { "name": "LOG_DEBUG" },
+            { "name": "LOG_INFO" },
+            { "name": "LOG_WARN" },
+            { "name": "LOG_WARNING" },
+            { "name": "LOG_ERROR" },
+            { "name": "LOG_ERR" },
+            { "name": "LOG_FATAL" },
+            { "name": "LOG_CRIT" },
+            { "name": "printf" }
+          ]
+        },
+        "loglens.includeGlob": {
+          "type": "string",
+          "default": "**/*.{c,cc,cpp,cxx,h,hh,hpp,hxx,inl}",
+          "description": "Glob for files to index."
+        },
+        "loglens.excludeGlob": {
+          "type": "string",
+          "default": "**/{node_modules,.git,build,out,dist,cmake-build-*}/**",
+          "description": "Glob for files to skip."
+        },
+        "loglens.maxFileSizeKB": {
+          "type": "number",
+          "default": 2048,
+          "description": "Files larger than this are skipped during indexing."
+        },
+        "loglens.indexOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Build/refresh the log index in the background when the workspace opens."
+        },
+        "loglens.minScore": {
+          "type": "number",
+          "default": 0.35,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum match score (0-1) for a candidate to appear in results."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node esbuild.mjs --smoke && node dist-test/smoke.js",
+    "vscode:prepublish": "node esbuild.mjs"
+  },
+  "dependencies": {
+    "web-tree-sitter": "^0.26.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "@types/vscode": "^1.100.0",
+    "esbuild": "^0.28.1",
+    "tree-sitter-cpp": "^0.23.4",
+    "typescript": "^5.9.3"
+  }
+}
